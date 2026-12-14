@@ -1,1 +1,49 @@
 
+
+name: Build BLACK WOLF VPN APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'BLACK-WOLF-VPN.zip'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q BLACK-WOLF-VPN.zip -d extracted
+          echo "PROJECT_DIR=$(find extracted -name settings.gradle.kts -printf '%h\n' | head -n 1)" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-WOLF-VPN-debug
+          path: extracted/BLACK-WOLF-VPN-ANDROID/app/build/outputs/apk/debug/app-debug.apk
